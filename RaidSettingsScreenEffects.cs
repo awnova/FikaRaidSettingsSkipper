@@ -1,50 +1,57 @@
 using System;
+using System.Text.Json;
 using EFT;
-using SPT.Common.Http;
-using SPT.Common.Utils;
-using SPT.Custom.Models;
-using SPT.Custom.Patches;
+using SPTushonka.Common.Http;
+using SPTushonka.Custom.Models;
 
 namespace RaidSettingsSkipper
 {
     // A skipped MatchmakerOfflineRaidScreen never runs its own Show and Close, nor the patches SPT and Fika
-    // hang off them, so the parts that touch raid settings or profiles are replayed here.
+    // hang off them, so the parts that touch raid settings are replayed here.
     internal static class RaidSettingsScreenEffects
     {
-        // Mirrors SPT's SetPreRaidSettingsScreenDefaultsPatch and CopyPmcQuestsAndWishlistToPlayerScavPatch (Show).
-        internal static void OnScreenShown(RaidSettings offlineRaidSettings)
+        // Mirrors SPT's SetPreRaidSettingsScreenDefaultsPatch (Show).
+        internal static void OnScreenShown(RaidSettings raidSettings, RaidSettings offlineRaidSettings)
         {
-            // SPT turns the offline toggle off, and Show's CheckCoopGameAvailable then sets SetRaidMode(false).
+            raidSettings.RaidMode = ERaidMode.Online;
             offlineRaidSettings.RaidMode = ERaidMode.Online;
 
             try
             {
-                DefaultRaidSettings defaults = Json.Deserialize<DefaultRaidSettings>(RequestHandler.GetJson("/singleplayer/settings/raid/menu"));
+                DefaultRaidSettings defaults = JsonSerializer.Deserialize<DefaultRaidSettings>(
+                    RequestHandler.GetJson("/singleplayer/settings/raid/menu"),
+                    DefaultRaidSettings.SerializerOptions
+                );
                 if (defaults != null)
                 {
-                    offlineRaidSettings.BotSettings.BotAmount = defaults.AiAmount;
-                    offlineRaidSettings.WavesSettings.BotAmount = defaults.AiAmount;
-                    offlineRaidSettings.WavesSettings.BotDifficulty = defaults.AiDifficulty;
-                    offlineRaidSettings.WavesSettings.IsBosses = defaults.BossEnabled;
-                    offlineRaidSettings.BotSettings.IsScavWars = false;
-                    offlineRaidSettings.WavesSettings.IsTaggedAndCursed = defaults.TaggedAndCursed;
-                    offlineRaidSettings.TimeAndWeatherSettings.IsRandomWeather = defaults.RandomWeather;
-                    offlineRaidSettings.TimeAndWeatherSettings.IsRandomTime = defaults.RandomTime;
+                    ApplyDefaults(offlineRaidSettings, defaults);
                 }
             }
             catch (Exception ex)
             {
                 Plugin.LOG.LogWarning($"Could not load the server's raid settings defaults: {ex.Message}");
             }
+        }
 
-            try
-            {
-                CopyPmcQuestsAndWishlistToPlayerScavPatch.PatchPostfix();
-            }
-            catch (Exception ex)
-            {
-                Plugin.LOG.LogWarning($"Could not copy PMC quests and wishlist to the scav profile: {ex.Message}");
-            }
+        // The settings groups are structs behind interop properties: each has to be read, changed and written back.
+        private static void ApplyDefaults(RaidSettings offlineRaidSettings, DefaultRaidSettings defaults)
+        {
+            var bots = offlineRaidSettings.BotSettings;
+            bots.BotAmount = defaults.AiAmount;
+            bots.IsScavWars = false;
+            offlineRaidSettings.BotSettings = bots;
+
+            var waves = offlineRaidSettings.WavesSettings;
+            waves.BotAmount = defaults.AiAmount;
+            waves.BotDifficulty = defaults.AiDifficulty;
+            waves.IsBosses = defaults.BossEnabled;
+            waves.IsTaggedAndCursed = defaults.TaggedAndCursed;
+            offlineRaidSettings.WavesSettings = waves;
+
+            var timeAndWeather = offlineRaidSettings.TimeAndWeatherSettings;
+            timeAndWeather.IsRandomWeather = defaults.RandomWeather;
+            timeAndWeather.IsRandomTime = defaults.RandomTime;
+            offlineRaidSettings.TimeAndWeatherSettings = timeAndWeather;
         }
 
         // Mirrors MatchmakerOfflineRaidScreen.Close and Fika's MatchmakerOfflineRaidScreen_Close_Patch, the only way

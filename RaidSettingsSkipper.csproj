@@ -1,101 +1,62 @@
-﻿<?xml version="1.0" encoding="utf-8"?>
-<Project ToolsVersion="15.0" xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
-  <Import Project="$(MSBuildExtensionsPath)\$(MSBuildToolsVersion)\Microsoft.Common.props" Condition="Exists('$(MSBuildExtensionsPath)\$(MSBuildToolsVersion)\Microsoft.Common.props')" />
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!--
+    SPT 5.0: the game is IL2CPP and runs BepInEx 6 on .NET 10. Game types come from the interop assemblies in
+    BepInEx\interop, which only exist after the game has been started once and change with every game update.
+
+    Override the install location with: dotnet build -p:SPTBaseDir="D:\SPT"
+  -->
   <PropertyGroup>
-    <Configuration Condition=" '$(Configuration)' == '' ">Debug</Configuration>
-    <Platform Condition=" '$(Platform)' == '' ">AnyCPU</Platform>
-    <ProjectGuid>{D32F0ACB-5A89-4F4A-B58F-51EE9EBE83C5}</ProjectGuid>
+    <TargetFramework>net10.0</TargetFramework>
     <OutputType>Library</OutputType>
-    <AppDesignerFolder>Properties</AppDesignerFolder>
     <RootNamespace>RaidSettingsSkipper</RootNamespace>
     <AssemblyName>RaidSettingsSkipper</AssemblyName>
-    <TargetFrameworkVersion>v4.8</TargetFrameworkVersion>
-    <FileAlignment>512</FileAlignment>
-    <Deterministic>true</Deterministic>
     <LangVersion>latest</LangVersion>
+    <Nullable>disable</Nullable>
+    <ImplicitUsings>disable</ImplicitUsings>
+    <!-- Properties\AssemblyInfo.cs holds the version and metadata. -->
+    <GenerateAssemblyInfo>false</GenerateAssemblyInfo>
+    <GenerateDependencyFile>false</GenerateDependencyFile>
+    <AppendTargetFrameworkToOutputPath>false</AppendTargetFrameworkToOutputPath>
+    <DebugType>embedded</DebugType>
   </PropertyGroup>
-  <PropertyGroup Condition=" '$(Configuration)|$(Platform)' == 'Debug|AnyCPU' ">
-    <DebugSymbols>true</DebugSymbols>
-    <DebugType>full</DebugType>
-    <Optimize>false</Optimize>
-    <OutputPath>bin\Debug\</OutputPath>
-    <DefineConstants>DEBUG;TRACE</DefineConstants>
-    <ErrorReport>prompt</ErrorReport>
-    <WarningLevel>4</WarningLevel>
-  </PropertyGroup>
-  <PropertyGroup Condition=" '$(Configuration)|$(Platform)' == 'Release|AnyCPU' ">
-    <DebugType>pdbonly</DebugType>
-    <Optimize>true</Optimize>
-    <OutputPath>bin\Release\</OutputPath>
-    <DefineConstants>TRACE</DefineConstants>
-    <ErrorReport>prompt</ErrorReport>
-    <WarningLevel>4</WarningLevel>
-  </PropertyGroup>
+
   <PropertyGroup>
-    <SPTBaseDir Condition=" '$(SPTBaseDir)' == '' ">C:\SPT</SPTBaseDir>
-    <BuildPluginDir>$(MSBuildProjectDirectory)\Build\BepInEx\plugins</BuildPluginDir>
-    <RunPostBuildEvent>Always</RunPostBuildEvent>
+    <SPTBaseDir Condition=" '$(SPTBaseDir)' == '' ">$(MSBuildProjectDirectory)\..\..\SPT 5</SPTBaseDir>
+    <BepInExCore>$(SPTBaseDir)\BepInEx\core</BepInExCore>
+    <SPTPlugins>$(SPTBaseDir)\BepInEx\plugins\sptushonka</SPTPlugins>
+    <!-- SPT's IL2CPP analyzer warns about patches the game never runs. Used when it is in the NuGet cache. -->
+    <Il2CppAnalyzerDir Condition=" '$(Il2CppAnalyzerDir)' == '' ">$(NuGetPackageRoot)sptushonka.analyzers.il2cpp\1.3.5.1-48982.7\analyzers\dotnet\cs</Il2CppAnalyzerDir>
   </PropertyGroup>
 
   <ItemGroup>
-    <Reference Include="0Harmony">
-      <HintPath>$(SPTBaseDir)\BepInEx\core\0Harmony.dll</HintPath>
-      <Private>False</Private>
-    </Reference>
-    <Reference Include="Assembly-CSharp">
-      <HintPath>$(SPTBaseDir)\EscapeFromTarkov_Data\Managed\Assembly-CSharp.dll</HintPath>
-      <Private>False</Private>
-    </Reference>
-    <Reference Include="BepInEx">
-      <HintPath>$(SPTBaseDir)\BepInEx\core\BepInEx.dll</HintPath>
-      <Private>False</Private>
-    </Reference>
-    <Reference Include="Comfort.Unity">
-      <HintPath>$(SPTBaseDir)\EscapeFromTarkov_Data\Managed\Comfort.Unity.dll</HintPath>
-      <Private>False</Private>
-    </Reference>
-    <Reference Include="spt-common">
-      <HintPath>$(SPTBaseDir)\BepInEx\plugins\spt\spt-common.dll</HintPath>
-      <Private>False</Private>
-    </Reference>
-    <Reference Include="spt-custom">
-      <HintPath>$(SPTBaseDir)\BepInEx\plugins\spt\spt-custom.dll</HintPath>
-      <Private>False</Private>
-    </Reference>
-    <Reference Include="spt-reflection">
-      <HintPath>$(SPTBaseDir)\BepInEx\plugins\spt\spt-reflection.dll</HintPath>
-      <Private>False</Private>
-    </Reference>
-    <Reference Include="spt-singleplayer">
-      <HintPath>$(SPTBaseDir)\BepInEx\plugins\spt\spt-singleplayer.dll</HintPath>
-      <Private>False</Private>
-    </Reference>
-    <Reference Include="System" />
-    <Reference Include="System.Core" />
-    <Reference Include="UnityEngine">
-      <HintPath>$(SPTBaseDir)\EscapeFromTarkov_Data\Managed\UnityEngine.dll</HintPath>
-      <Private>False</Private>
-    </Reference>
-    <Reference Include="UnityEngine.CoreModule">
-      <HintPath>$(SPTBaseDir)\EscapeFromTarkov_Data\Managed\UnityEngine.CoreModule.dll</HintPath>
-      <Private>False</Private>
-    </Reference>
+    <Reference Include="$(BepInExCore)\0Harmony.dll" Private="false" />
+    <Reference Include="$(BepInExCore)\BepInEx.Core.dll" Private="false" />
+    <Reference Include="$(BepInExCore)\BepInEx.Unity.Common.dll" Private="false" />
+    <Reference Include="$(BepInExCore)\BepInEx.Unity.IL2CPP.dll" Private="false" />
+    <Reference Include="$(BepInExCore)\Il2CppInterop.Common.dll" Private="false" />
+    <Reference Include="$(BepInExCore)\Il2CppInterop.Runtime.dll" Private="false" />
+    <Reference Include="$(SPTPlugins)\SPTushonka.Common.dll" Private="false" />
+    <Reference Include="$(SPTPlugins)\SPTushonka.Custom.dll" Private="false" />
+    <Reference Include="$(SPTPlugins)\SPTushonka.Reflection.dll" Private="false" />
+    <!-- Game types inherit across many interop assemblies, so all of them are referenced. -->
+    <Reference Include="$(SPTBaseDir)\BepInEx\interop\*.dll" Private="false" />
   </ItemGroup>
 
-  <ItemGroup>
-    <Compile Include="Plugin.cs" />
-    <Compile Include="FikaDetection.cs" />
-    <Compile Include="RaidSettingsScreenEffects.cs" />
-    <Compile Include="Patches\SkipRaidSettingsScreenPatch.cs" />
-    <Compile Include="Patches\SkipScavRaidSettingsScreenPatch.cs" />
-    <Compile Include="Properties\AssemblyInfo.cs" />
+  <ItemGroup Condition="Exists('$(Il2CppAnalyzerDir)')">
+    <Analyzer Include="$(Il2CppAnalyzerDir)\*.dll" />
   </ItemGroup>
 
-  <Import Project="$(MSBuildToolsPath)\Microsoft.CSharp.targets" />
+  <!-- RaidSettingsSkipper.zip in the project root, ready to extract into the SPT folder. -->
+  <Target Name="PackageZip" AfterTargets="Build">
+    <PropertyGroup>
+      <ZipStageDir>$(MSBuildProjectDirectory)\$(IntermediateOutputPath)zip\</ZipStageDir>
+      <ZipPath>$(MSBuildProjectDirectory)\$(AssemblyName).zip</ZipPath>
+    </PropertyGroup>
+    <RemoveDir Directories="$(ZipStageDir)" />
+    <Copy SourceFiles="$(TargetPath)" DestinationFolder="$(ZipStageDir)BepInEx\plugins\$(AssemblyName)" />
+    <ZipDirectory SourceDirectory="$(ZipStageDir)" DestinationFile="$(ZipPath)" Overwrite="true" />
+    <Message Text="$(AssemblyName) -&gt; $(ZipPath)" Importance="high" />
+  </Target>
 
-  <PropertyGroup>
-    <PostBuildEvent>if not exist "$(BuildPluginDir)" mkdir "$(BuildPluginDir)"
-copy "$(TargetPath)" "$(BuildPluginDir)\$(TargetFileName)"</PostBuildEvent>
-  </PropertyGroup>
 </Project>
-

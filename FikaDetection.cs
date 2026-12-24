@@ -1,7 +1,7 @@
 using System;
 using System.Reflection;
 using BepInEx;
-using BepInEx.Bootstrap;
+using BepInEx.Unity.IL2CPP;
 
 namespace RaidSettingsSkipper
 {
@@ -68,7 +68,7 @@ namespace RaidSettingsSkipper
 
         private static void Resolve()
         {
-            if (!Chainloader.PluginInfos.TryGetValue(FikaGuid, out PluginInfo info) || info.Instance == null)
+            if (!IL2CPPChainloader.Instance.Plugins.TryGetValue(FikaGuid, out PluginInfo info) || info.Instance == null)
             {
                 Plugin.LOG.LogInfo("Fika not found; only the config entry decides whether the raid settings screen is skipped.");
                 return;

@@ -1,16 +1,19 @@
 # RaidSettingsSkipper
 
-A client-side BepInEx mod for SPT that skips the pre-raid settings screen — the step between
-location select and the raid — for both PMC and Scav raids. Fika is supported but not required.
+A client-side BepInEx mod for SPT 5.0 that skips the pre-raid settings screen — the step between
+location select and the raid. Fika is supported but not required.
 
 ## What it does
 
 The screen is skipped whenever either of these is true:
 
-- **The config checkbox is ticked** (the default). PMCs go straight from location select to insurance
-  (online raids) or match accept; Scavs go straight to match accept.
+- **The config checkbox is ticked** (the default). PMCs go straight from location select to insurance,
+  or to match accept if no trader offers insurance.
 - **Fika is installed and the server sets `canEditRaidSettings = false`.** Fika blocks the settings
   window and only shows a "raid settings are disabled" notification, so the screen isn't needed.
+
+Scav raids don't have this screen in SPT 5.0: the game goes straight to match accept, with or without
+this mod.
 
 Untick the checkbox on a plain SPT install, or on a Fika server that allows raid settings, and the
 screen behaves exactly as vanilla.
@@ -35,20 +38,16 @@ The value is read each time the screen would be queued, so changes apply immedia
 
 ## How it works
 
-`MatchmakerOfflineRaidScreen` is built in two places:
-
-- **PMC:** `MainMenuShowOperation.method_50` — location select, map points and the pocket map all
-  funnel through it. A Harmony prefix takes the screen's own "Next" branch (`CG_method_80`) and skips
-  the body: `ERaidMode.Online` continues to the insurance screen, anything else goes straight to match
-  accept.
-- **Scav:** SPT's `LoadOfflineRaidScreenPatch` rewires the location screen to build the screen itself
-  in `LoadOfflineRaidScreenForScav`. A second prefix skips that and calls SPT's own Next handler.
+`MatchmakerOfflineRaidScreen` is built in `MatchmakerOperation.ShowMatchmakerOfflineRaidScreen`. Location
+select and the map points screen both funnel through it, for PMCs only. A Harmony prefix runs the
+screen's own "Next" handler (`_ShowMatchmakerOfflineRaidScreen_b__59_0`) and skips the body: the handler
+continues to the insurance screen, or to match accept when insurance isn't available.
 
 A skipped screen never runs its own `Show`/`Close` or the patches SPT and Fika attach to them, so the
 mod replays the parts that matter. When the screen would show: SPT's
-`SetPreRaidSettingsScreenDefaultsPatch` (server raid-menu defaults, offline toggle off) and
-`CopyPmcQuestsAndWishlistToPlayerScavPatch`. When it would close: the screen's own raid mode hand-off
-and Fika's `MatchmakerOfflineRaidScreen_Close_Patch` (time/weather, waves, metabolism, spawn place).
+`SetPreRaidSettingsScreenDefaultsPatch` (server raid-menu defaults, offline toggle off). When it would
+close: the screen's own raid mode hand-off and Fika's `MatchmakerOfflineRaidScreen_Close_Patch`
+(time/weather, waves, metabolism, spawn place).
 
 Skipping it forward removes it backward too, for free. Queued screens form a linked list — each one
 walks back to the current screen controller and stores it as its previous screen. A screen that
@@ -60,18 +59,24 @@ is looked up reflectively because Fika is optional. If Fika is absent or the pro
 the mod reports "can edit" and the config entry alone decides. Fika is found through BepInEx's plugin
 list (`com.fika.core`), not by scanning assemblies.
 
-The mod does not load alongside Fika.Headless, which drives this menu itself and patches the same
-methods.
+The mod does not load alongside Fika.Headless, which drives this menu itself.
 
 There is no simulated button click and no coroutine waiting on UI layout.
 
 ## Requirements
 
-- **SPT 4.1** (checked against 4.1.2 and 4.1.6). Fika optional (checked against 2.4.2 and 2.4.6).
-- .NET Framework 4.8 developer tools (for building).
+- **SPT 5.0**. Fika optional (written against 3.0.0).
+- .NET 10 SDK (for building).
 
-SPT 4.1 deobfuscated the client, renaming the class this mod patches. Versions 1.2.0 and later target 4.1 only;
-use 1.1.0 for SPT 4.0.x.
+SPT 5.0 moved the game to IL2CPP and BepInEx 6, so versions 2.0.0 and later target 5.0 only. Use 1.3.1 for
+SPT 4.1.x and 1.1.0 for SPT 4.0.x.
+
+## Upgrading to 2.0.0
+
+2.0.0 is SPT 5.0 only. The DLL now lives in its own folder,
+`BepInEx\plugins\RaidSettingsSkipper\RaidSettingsSkipper.dll`. The plugin GUID and config file name are
+unchanged, so a config copied over from 4.1 still works. The separate Scav patch is gone, because SPT 5.0
+no longer adds the screen to Scav raids.
 
 ## Upgrading to 1.3.1
 
@@ -97,12 +102,13 @@ GUID both changed in 1.1.0, so the old file is not overwritten and both copies w
 
 ## Build
 
-1. Set `SPTBaseDir` in `RaidSettingsSkipper.csproj` to your SPT root folder (default `C:\SPT`),
-   or pass it on the command line: `dotnet build -c Release -p:SPTBaseDir=C:\SPT`.
-2. Build `Release`.
+1. Start the game once, so BepInEx generates `BepInEx\interop`.
+2. Set `SPTBaseDir` in `RaidSettingsSkipper.csproj` to your SPT root folder (default `..\..\SPT 5`),
+   or pass it on the command line.
+3. Run `dotnet build`, or `dotnet build -c Release -p:SPTBaseDir=C:\SPT`.
 
-The post-build step copies the DLL to `<ProjectRoot>\Build\BepInEx\plugins\RaidSettingsSkipper.dll`.
-Drop that into your SPT `BepInEx\plugins` folder.
+The build writes `RaidSettingsSkipper.zip` to the project root, containing
+`BepInEx/plugins/RaidSettingsSkipper/RaidSettingsSkipper.dll`. Extract it into your SPT folder.
 
 ## Credits
 

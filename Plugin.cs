@@ -2,16 +2,19 @@ using System;
 using BepInEx;
 using BepInEx.Configuration;
 using BepInEx.Logging;
+using BepInEx.Unity.IL2CPP;
 using RaidSettingsSkipper.Patches;
-using SPT.Reflection.Patching;
+using SPTushonka.Reflection.Patching;
 
 namespace RaidSettingsSkipper
 {
-    [BepInPlugin("com.awnova.raidsettingsskipper", "RaidSettingsSkipper", "1.3.1")]
+    [BepInPlugin("com.awnova.raidsettingsskipper", "RaidSettingsSkipper", "2.0.0")]
     [BepInProcess("EscapeFromTarkov.exe")]
-    // Fika.Headless drives this menu itself and already patches method_50 and CG_method_77.
+    [BepInDependency("com.sptushonka.core")]
+    [BepInDependency("com.sptushonka.custom")]
+    // Fika.Headless drives this menu itself.
     [BepInIncompatibility("com.fika.headless")]
-    public sealed class Plugin : BaseUnityPlugin
+    public sealed class Plugin : BasePlugin
     {
         internal static ManualLogSource LOG;
         internal static ConfigEntry<bool> SkipRaidSettings;
@@ -20,9 +23,9 @@ namespace RaidSettingsSkipper
         // leaves the screen empty, so it is skipped either way.
         internal static bool ShouldSkip => SkipRaidSettings.Value || !FikaDetection.CanEditRaidSettings;
 
-        private void Awake()
+        public override void Load()
         {
-            LOG = Logger;
+            LOG = Log;
             SkipRaidSettings = Config.Bind(
                 "General",
                 "Skip raid settings screen",
@@ -30,19 +33,13 @@ namespace RaidSettingsSkipper
                 "Skip the pre-raid settings screen. When off, the screen is still skipped if a Fika server has raid settings disabled."
             );
 
-            EnablePatchSafely(new SkipRaidSettingsScreenPatch(), nameof(SkipRaidSettingsScreenPatch));
-            EnablePatchSafely(new SkipScavRaidSettingsScreenPatch(), nameof(SkipScavRaidSettingsScreenPatch));
-        }
-
-        private static void EnablePatchSafely(ModulePatch patch, string name)
-        {
             try
             {
-                patch.Enable();
+                new SkipRaidSettingsScreenPatch().Enable();
             }
             catch (Exception ex)
             {
-                LOG.LogWarning($"Failed to enable {name}; the game version is likely newer or older than this build. {ex}");
+                LOG.LogWarning($"Failed to enable {nameof(SkipRaidSettingsScreenPatch)}; the game version is likely newer or older than this build. {ex}");
             }
         }
     }
